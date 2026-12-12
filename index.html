@@ -71,6 +71,7 @@
   .hero p { color: #bcbab6; font-size: 15.5px; line-height: 1.7; margin: 0; max-width: 730px; font-weight: 300; }
 
   .collection { padding-bottom: clamp(48px, 6vw, 96px); }
+  .collection.nohead { margin-top: calc(-1 * clamp(48px, 6vw, 96px)); }
   .c-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
   .c-head h2 { font-size: clamp(20px, 1.8vw, 26px); font-weight: 400; letter-spacing: -.01em; margin: 0; }
   .c-years { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -293,7 +294,7 @@
 {
 /* Everything below the lock is encrypted with AES-256-GCM.
    The key comes from the password via PBKDF2-SHA256; nothing readable is stored in this repo. */
-const CFG = { salt: "16EL3RwxuwIHk485zEnLAg==", iter: 600000, base: "data/", site: "56955d1de6b3f372" };
+const CFG = { salt: "u3SS5W5EBY4ehJKA96/SoQ==", iter: 600000, base: "data/", site: "3cd6baa2ba917692" };
 const EMBED = /*EMBED*/null;  // only set in single-file builds
 const SKEY = "pf_key_" + CFG.salt.slice(0, 8);
 const $ = s => document.getElementById(s);
@@ -374,10 +375,13 @@ function lockLine(text, cls) { const n = el("p", cls || "f-lock"); n.innerHTML =
 
 /* Home: a story collection is its own section with one feature row that opens its page. */
 function storyRow(c) {
-  const sec = el("section", "collection"), head = el("div", "c-head");
-  head.append(el("h2", "", c.title)); sec.append(head);
-  if (c.meta) sec.append(el("p", "c-meta", c.meta));
-  sec.append(el("hr", "c-rule"));
+  const sec = el("section", "collection" + (c.noHeading ? " nohead" : "")), head = el("div", "c-head");
+  if (c.noHeading) sec.append(el("hr", "g-rule"));   // no heading: reads as one more row of the section above
+  else {
+    head.append(el("h2", "", c.title)); sec.append(head);
+    if (c.meta) sec.append(el("p", "c-meta", c.meta));
+    sec.append(el("hr", "c-rule"));
+  }
   const row = el("div", "feature"), it = el("button", "item"), fr = el("div", "frame shimmer"), img = el("img");
   const cov = c.cover || c.projects[0].cover, title = c.storyTitle || c.title;
   img.alt = title; img.loading = "lazy"; ratio(img, cov.w, cov.h);
