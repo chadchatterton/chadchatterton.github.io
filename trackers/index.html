@@ -51,10 +51,17 @@ details.flat p{color:var(--soft)}
 details.flat p.links a{color:var(--ink)}
 h3{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:36px 0 0;padding:0 0 10px;border-bottom:2px solid var(--ink);font-size:19px;line-height:1.25;font-weight:600}
 h3:first-child{margin-top:4px}
-h3 b{flex:1;font-weight:600}
-h3 a{text-decoration-thickness:1px}
-h3 span{flex:none;font-weight:400;color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
-h3+details{border-top:0}
+h3 .fold{flex:1;display:flex;align-items:baseline;gap:8px;font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:28px}
+h3 .chev{flex:none;width:.5em;height:.5em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-.15em) rotate(45deg);transition:transform .15s}
+h3.shut .chev{transform:translateY(0) rotate(-45deg)}
+h3 .fold:hover .hname{text-decoration:underline;text-underline-offset:4px}
+h3 a.src{flex:none;text-decoration:none;color:var(--soft);font-weight:400;padding:0 4px}
+h3 a.src:hover{color:var(--ink)}
+h3 .cnt{flex:none;font-weight:400;color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+h3.shut{border-bottom-width:1px;border-bottom-color:var(--line)}
+.grp>details:first-child{border-top:0}
+h3.shut+.grp+h3{margin-top:18px}
+.col h3.shut+.grp+h3{margin-top:12px}
 .intro{margin:0 0 8px}.intro a{font-weight:600}
 
 /* ---------- Desktop: every tracker side by side ---------- */
@@ -80,7 +87,7 @@ h3+details{border-top:0}
 .col details.flat p.note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .col details p.links a{padding:2px 14px 2px 0}
 .col h3{font-size:14px;margin-top:22px;padding-bottom:6px;border-bottom-width:1px}
-.col h3 span{font-size:13px}
+.col h3 .cnt{font-size:13px}
 .col .intro{font-size:14px;margin-top:10px}
 .col .say{font-size:14px;margin:12px 0}
 </style>
@@ -191,6 +198,8 @@ function build(L, rows, showDone) {
   }
   return out.filter(x => !x.head || x.n);
 }
+const FOLDED = new Set((() => { try { return JSON.parse(localStorage.getItem('trackers:folded')) || []; } catch { return []; } })());
+const saveFolded = () => { try { localStorage.setItem('trackers:folded', JSON.stringify([...FOLDED])); } catch {} };
 const cacheKey = k => 'trackers:' + k;
 function load(k) {
   const L = LISTS[k];
@@ -213,9 +222,20 @@ function items(k, showDone) {
   if (!L.rows) return { box, n: 0 };
   const list = build(L, L.rows, showDone);
   if (L.intro) { const p = el('p', '', 'intro'), a = el('a', L.intro[0]); a.href = L.intro[1]; p.append(a); box.append(p); }
+  let target = box;
   if (!list.length) box.append(el('p', 'Nothing waiting here. Finished items are left out.', 'say'));
   for (const f of list) {
-    if (f.head) { const g = el('h3'), b = el('b'); if (f.url) { const a = el('a', f.head); a.href = f.url; b.append(a); } else b.textContent = f.head; g.append(b, el('span', String(f.n))); box.append(g); continue; }
+    if (f.head) {
+      // Tap a heading to fold its list away; the small arrow opens the source list.
+      const key = k + '|' + f.head, g = el('h3'), b = el('button', '', 'fold'), grp = el('div', '', 'grp');
+      b.type = 'button'; b.append(el('span', '', 'chev'), el('span', f.head, 'hname'));
+      const set = shut => { g.classList.toggle('shut', shut); grp.hidden = shut; b.setAttribute('aria-expanded', String(!shut)); };
+      set(FOLDED.has(key));
+      b.onclick = () => { const shut = !g.classList.contains('shut'); shut ? FOLDED.add(key) : FOLDED.delete(key); saveFolded(); set(shut); };
+      g.append(b);
+      if (f.url) { const a = el('a', '↗', 'src'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open the list'; a.setAttribute('aria-label', 'Open ' + f.head); g.append(a); }
+      g.append(el('span', String(f.n), 'cnt')); box.append(g, grp); target = grp; continue;
+    }
     counts.n++;
     const d = el('details'), s = el('summary');
     s.append(el('strong', f.title), el('i', f.side), ...(f.by ? [el('em', f.by)] : []), ...f.lines.map(x => el('small', x)));
@@ -224,7 +244,7 @@ function items(k, showDone) {
     // AI reading: tap a title to reveal its note and link. Every other list shows everything.
     if (L.tap) d.dataset.key = k + '|' + f.title;
     else { d.open = true; d.className = 'flat'; s.tabIndex = -1; s.onclick = e => e.preventDefault(); }
-    box.append(d);
+    target.append(d);
   }
   return { box, n: counts.n };
 }
