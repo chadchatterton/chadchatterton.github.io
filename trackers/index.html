@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trackers</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#333);--panel:light-dark(#f6f6f4,#1a1a1a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 Figtree,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:4px}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+svg.ico{flex:none}
+
+/* ---------- Phone: front page ---------- */
+#front{min-height:100%;max-width:960px;margin:auto;padding:24px max(5vw,20px);display:flex;flex-direction:column}
+#front h1{font-size:17px;font-weight:400;color:var(--soft);margin:0 0 16px}
+#front nav{flex:1;display:grid;grid-auto-rows:1fr}
+#front nav a{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:20px;align-items:center;min-height:104px;padding:14px 0;border-top:1px solid var(--line);text-decoration:none}
+#front nav b{display:block;font-weight:600;font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.02em}
+#front nav span{display:block;color:var(--soft);margin-top:4px}
+#front nav a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+#front svg{width:52px;height:52px}
+
+/* ---------- Phone: one list ---------- */
+#list{max-width:960px;margin:auto;padding:24px max(5vw,20px)}
+.bar{display:flex;justify-content:space-between;gap:16px}
+.bar a{color:var(--soft);min-height:44px;display:flex;align-items:center}
+.bar .back{color:var(--ink);font-weight:600;padding-right:12px}
+#list h2{font-size:clamp(34px,7vw,44px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:12px 0 20px}
+
+/* ---------- Items (shared) ---------- */
+.say{color:var(--soft);margin:0 0 20px}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}
+summary::-webkit-details-marker{display:none}
+summary strong{font-size:21px;line-height:1.25;font-weight:600}
+summary i{font-style:normal;font-variant-numeric:tabular-nums;line-height:26px}
+summary em{grid-column:1/-1;font-style:normal;font-size:18px;line-height:1.3;font-weight:500;margin-bottom:2px}
+summary small{grid-column:1/-1;font-size:16px;color:var(--soft)}
+details p{margin:0 0 12px;max-width:60ch}
+details p:last-child{padding-bottom:12px}
+details p.links a{display:inline-block;padding:6px 18px 6px 0}
+details.flat summary{cursor:default;padding-bottom:8px}
+details.flat p{color:var(--soft)}
+details.flat p.links a{color:var(--ink)}
+h3{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:36px 0 0;padding:0 0 10px;border-bottom:2px solid var(--ink);font-size:19px;line-height:1.25;font-weight:600}
+h3:first-child{margin-top:4px}
+h3 b{flex:1;font-weight:600}
+h3 a{text-decoration-thickness:1px}
+h3 span{flex:none;font-weight:400;color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+h3+details{border-top:0}
+.intro{margin:0 0 8px}.intro a{font-weight:600}
+
+/* ---------- Desktop: every tracker side by side ---------- */
+#desk{height:100vh;display:flex;flex-direction:column;padding:20px 24px 0}
+#desk header{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:14px}
+#desk header h1{font-size:15px;font-weight:400;color:var(--soft);margin:0}
+#desk header label{font-size:15px;color:var(--soft);display:flex;gap:8px;align-items:center}
+#cols{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:16px;overflow-x:auto;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-radius:8px}
+.col>header{display:flex!important;align-items:center;gap:12px;padding:14px 16px 12px!important;margin:0!important;border-bottom:1px solid var(--line)}
+.col>header svg{width:26px;height:26px}
+.col>header a.name{flex:1;font-size:20px;line-height:1.15;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+.col>header a.name:hover{text-decoration:underline}
+.col>header .n{color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px}
+.col>header a.sheet{color:var(--soft);font-size:14px}
+.col .body{overflow-y:auto;padding:4px 16px 24px;flex:1}
+.col summary{padding:10px 0 8px}
+.col summary strong{font-size:16px}
+.col summary em{font-size:15px}
+.col summary small,.col summary i{font-size:13px;line-height:1.35}
+.col details p{font-size:14px;margin-bottom:6px}
+.col details p:last-child{padding-bottom:8px}
+.col details.flat p.note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.col details p.links a{padding:2px 14px 2px 0}
+.col h3{font-size:14px;margin-top:22px;padding-bottom:6px;border-bottom-width:1px}
+.col h3 span{font-size:13px}
+.col .intro{font-size:14px;margin-top:10px}
+.col .say{font-size:14px;margin:12px 0}
+</style>
+</head>
+<body>
+
+<main id="front" hidden>
+<h1>Trackers</h1>
+<nav aria-label="Trackers"></nav>
+</main>
+
+<main id="list" hidden>
+<div class="bar"><a href="#" class="back">← All trackers</a><a class="sheet" href="#">Open sheet</a></div>
+<h2 tabindex="-1" style="outline:0"></h2>
+<div class="items"></div>
+</main>
+
+<main id="desk" hidden>
+<header><h1>Trackers</h1><label><input type="checkbox" id="showdone"> Show finished</label></header>
+<div id="cols"></div>
+</main>
+
+<script>
+// ---------------------------------------------------------------
+// Each tracker is a Google Sheet shared as "anyone with the link can view".
+// The page reads its first tab live. A row with something in the first
+// column but no Status is a section heading (an outlet's list, or a topic).
+// ---------------------------------------------------------------
+const G = 'https://docs.google.com/spreadsheets/d/';
+const ICON = {
+  films:'<rect y="10" width="52" height="32" fill="#e5432d"/>',
+  music:'<path fill="#2f6fed" fill-rule="evenodd" d="M26 2a24 24 0 1 0 0 48a24 24 0 1 0 0-48zM26 19a7 7 0 1 1 0 14a7 7 0 1 1 0-14z"/>',
+  tutorials:'<path fill="#f08a1d" d="M2 50V34h16V18h16V2h16v48z"/>',
+  ideas:'<path fill="#1f9d6b" d="M2 40a24 24 0 0 1 48 0z"/>',
+  reading:'<path fill="#8d8d8d" d="M4 2h44v8H4zM4 22h44v8H4zM4 42h26v8H4z"/>'
+};
+// The person who made it, never the 80 Level middleman.
+const maker = c => { const m = c.match(/^80\s*\.?\s*(?:level|lv)\b\s*\((?:tool by\s+|by\s+)?(.+)\)\s*$/i); if (m) return m[1]; return /^80\s*\.?\s*(?:level|lv)$/i.test(c.trim()) ? '' : c; };
+const bandcamp = (artist, album) => 'https://bandcamp.com/search?q=' + encodeURIComponent((artist.replace(/\s*\(compiler\)/, '') + ' ' + album).trim()) + '&item_type=a';
+const num = s => parseFloat(String(s).replace(',', '.'));
+
+const LISTS = {
+  films: { name:'Films', say:'What to watch', id:'13sacyJFGBA5iDVnYZIFrATEHivNa3HlMC-_Bl21v4YM',
+    title:'Title', usual:'Maybe', done:['Seen','Favourite','Pass'],
+    side: t => { const n = num(t('Letterboxd (of 5)')); return n ? n.toFixed(1) : ''; },
+    by: t => t('Director'), lines: t => [[t('Genre'), t('Country'), t('Year')], [t('Where to watch')]],
+    more: t => [t('About'), t('Notes')], links: t => [['Letterboxd', t('Letterboxd link')]] },
+  music: { name:'Music', say:'Albums to hear', id:'1MvYHi3ukmBS0r9T1uhaG_E3zUf1KL7-BxUDJ0c_qiVg',
+    title:'Album', usual:'To hear', done:['Heard','Keeper','Pass'], headLink:'Source link',
+    by: t => t('Artist'), lines: t => [[t('Genre'), t('Year'), /^(yes|true)$/i.test(t('On NAS')) ? 'On NAS' : '']],
+    more: t => [t('Notes')],
+    links: t => { const u = t('Listen link'); return [[u && !/bandcamp\.com\/search/.test(u) ? 'Listen' : 'Listen on Bandcamp', u || bandcamp(t('Artist'), t('Album'))]]; } },
+  tutorials: { name:'Houdini tutorials', say:'Tutorials and articles to get to', id:'1r8GaR-TMhKV5TLMMIZa8elTRng6tS9OvexM_gvfu2SQ',
+    title:'Title', usual:'To watch', done:['Done','Skipped'],
+    by: t => maker(t('Creator')), lines: t => [[t('Topic'), t('Type')]], more: t => [t('Notes')],
+    links: t => [[linkName(t('Link')), t('Link')]] },
+  ideas: { name:'Houdini ideas', say:'Inspiration and things to make', id:'1MOSLc7KWGUHa8gqaQXJwxCznTBaG3TiMX5vygwfXCQo',
+    title:'Idea', usual:'Idea', done:['Made','Parked'],
+    by: t => maker(t('Creator')), lines: t => [[t('Theme')]], more: t => [t('Notes')],
+    links: t => [[linkName(t('Link')), t('Link')], [linkName(t('Link 2')), t('Link 2')]] },
+  reading: { name:'AI reading', say:'Articles and studies to read', id:'1uUqFh5DA_V9q2_BcETjqebxYxuFhhRGEd09w4c0pPjw',
+    title:'Title', usual:'To read', done:['Read','Keeper','Skipped'], tap:true,
+    intro:['Read the write-up: The End of the World As We Know It', 'https://claude.ai/artifact/E4RHfrqSUJfsRPYkqMHrTR'],
+    by: t => t('Author'), lines: t => [[t('Type'), t('Outlet')]], more: t => [t('Notes')],
+    links: t => [['Read', t('Link')]] }
+};
+const ORDER = Object.keys(LISTS);
+function linkName(u) {
+  if (!u) return '';
+  try { const h = new URL(u).hostname.replace(/^www\./, ''); return ({ '80.lv':'80 Level article', 'patreon.com':'Patreon post', 'substack.com':'Substack note' })[h] || h; } catch { return 'Link'; }
+}
+
+// ---------- reading the sheets ----------
+function parseCSV(s) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+async function fetchCSV(id) {
+  const urls = [G + id + '/gviz/tq?tqx=out:csv&headers=1', G + id + '/export?format=csv'];
+  let err;
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache:'no-store' }); if (!r.ok) throw new Error(r.status); const t = await r.text(); if (/^\s*</.test(t)) throw new Error('not csv'); return parseCSV(t); }
+    catch (e) { err = e; }
+  }
+  throw err;
+}
+function build(L, rows, showDone) {
+  const h = rows[0].map(s => s.trim()), out = []; let hd = null;
+  for (const r of rows.slice(1)) {
+    const t = n => { const i = h.indexOf(n); return i < 0 ? '' : (r[i] || '').trim(); };
+    const st = t('Status'), first = (r[0] || '').trim();
+    if (!st) { if (first) out.push(hd = { head: first.replace(/\s*\(\d+(?: albums?)?\)\s*$/, ''), n: 0, url: '' }); continue; }
+    if (!showDone && L.done.includes(st)) continue;
+    if (hd) { hd.n++; if (L.headLink && !hd.url) hd.url = t(L.headLink); }
+    const lines = L.lines(t); if (st !== L.usual) lines[0].unshift(st);
+    out.push({ title: t(L.title), side: L.side ? L.side(t) : '', by: L.by(t),
+      lines: lines.map(x => x.filter(Boolean).join(' · ')).filter(Boolean),
+      more: L.more(t).filter(Boolean), links: L.links(t).filter(([a, u]) => a && /^https?:\/\//.test(u)) });
+  }
+  return out.filter(x => !x.head || x.n);
+}
+const cacheKey = k => 'trackers:' + k;
+function load(k) {
+  const L = LISTS[k];
+  if (L.rows === undefined) { try { L.rows = JSON.parse(localStorage.getItem(cacheKey(k))); } catch { L.rows = null; } }
+  if (L.busy) return; L.busy = true; L.err = '';
+  fetchCSV(L.id).then(rows => { L.rows = rows; try { localStorage.setItem(cacheKey(k), JSON.stringify(rows)); } catch {} })
+    .catch(() => { L.err = 'Couldn’t reach the sheet just now' + (L.rows ? ', so this is the last copy loaded.' : '. Use “Open sheet”.'); })
+    .finally(() => { L.busy = false; render(); });
+}
+
+// ---------- drawing ----------
+const el = (t, v, cls) => { const e = document.createElement(t); if (v) e.textContent = v; if (cls) e.className = cls; return e; };
+const icon = k => `<svg class="ico" viewBox="0 0 52 52" aria-hidden="true">${ICON[k]}</svg>`;
+const sheetURL = L => G + L.id + '/edit';
+function items(k, showDone) {
+  const L = LISTS[k], box = document.createDocumentFragment();
+  const open = new Set(), counts = { n: 0 };
+  const say = L.err || (L.rows ? '' : 'Loading…');
+  if (say) box.append(el('p', say, 'say'));
+  if (!L.rows) return { box, n: 0 };
+  const list = build(L, L.rows, showDone);
+  if (L.intro) { const p = el('p', '', 'intro'), a = el('a', L.intro[0]); a.href = L.intro[1]; p.append(a); box.append(p); }
+  if (!list.length) box.append(el('p', 'Nothing waiting here. Finished items are left out.', 'say'));
+  for (const f of list) {
+    if (f.head) { const g = el('h3'), b = el('b'); if (f.url) { const a = el('a', f.head); a.href = f.url; b.append(a); } else b.textContent = f.head; g.append(b, el('span', String(f.n))); box.append(g); continue; }
+    counts.n++;
+    const d = el('details'), s = el('summary');
+    s.append(el('strong', f.title), el('i', f.side), ...(f.by ? [el('em', f.by)] : []), ...f.lines.map(x => el('small', x)));
+    d.append(s, ...f.more.map(x => el('p', x, 'note')));
+    if (f.links.length) { const p = el('p', '', 'links'); for (const [a, u] of f.links) { const e = el('a', a); e.href = u; e.target = '_blank'; e.rel = 'noopener'; p.append(e); } d.append(p); }
+    // AI reading: tap a title to reveal its note and link. Every other list shows everything.
+    if (L.tap) d.dataset.key = k + '|' + f.title;
+    else { d.open = true; d.className = 'flat'; s.tabIndex = -1; s.onclick = e => e.preventDefault(); }
+    box.append(d);
+  }
+  return { box, n: counts.n };
+}
+function keepOpen(root, fn) {
+  const was = new Set([...root.querySelectorAll('details[open][data-key]')].map(d => d.dataset.key));
+  fn();
+  root.querySelectorAll('details[data-key]').forEach(d => { if (was.has(d.dataset.key)) d.open = true; });
+}
+
+const desktop = matchMedia('(min-width: 1000px)');
+const $ = s => document.querySelector(s);
+function render() {
+  const k = location.hash.slice(1), L = Object.hasOwn(LISTS, k) ? LISTS[k] : null;
+  const showDone = $('#showdone').checked;
+  if (L) {
+    // One tracker, full width (phone, or a column title clicked on desktop).
+    $('#front').hidden = $('#desk').hidden = true; $('#list').hidden = false;
+    $('#list h2').textContent = L.name; $('#list .sheet').href = sheetURL(L);
+    const box = $('#list .items'); keepOpen(box, () => box.replaceChildren(items(k, false).box));
+    document.title = L.name + ' · Trackers';
+    return;
+  }
+  document.title = 'Trackers';
+  $('#list').hidden = true;
+  if (desktop.matches) {
+    $('#front').hidden = true; $('#desk').hidden = false;
+    const cols = $('#cols');
+    for (const key of ORDER) {
+      let c = cols.querySelector(`[data-k="${key}"]`);
+      if (!c) {
+        c = el('section', '', 'col'); c.dataset.k = key;
+        c.innerHTML = `<header>${icon(key)}<a class="name" href="#${key}"></a><span class="n"></span><a class="sheet" target="_blank" rel="noopener">Sheet</a></header><div class="body"></div>`;
+        c.querySelector('.name').textContent = LISTS[key].name; c.querySelector('.sheet').href = sheetURL(LISTS[key]);
+        cols.append(c);
+      }
+      const body = c.querySelector('.body'); let n = 0;
+      keepOpen(body, () => { const r = items(key, showDone); n = r.n; body.replaceChildren(r.box); });
+      c.querySelector('.n').textContent = LISTS[key].rows ? n : '';
+    }
+  } else {
+    $('#desk').hidden = true; $('#front').hidden = false;
+    const nav = $('#front nav');
+    if (!nav.children.length) for (const key of ORDER) {
+      const a = el('a'); a.href = '#' + key;
+      a.innerHTML = `<div><b></b><span></span></div>${icon(key)}`;
+      a.querySelector('b').textContent = LISTS[key].name; a.querySelector('span').textContent = LISTS[key].say;
+      nav.append(a);
+    }
+  }
+}
+function route() {
+  const k = location.hash.slice(1);
+  if (Object.hasOwn(LISTS, k)) load(k); else ORDER.forEach(load);
+  render(); scrollTo(0, 0);
+  if (Object.hasOwn(LISTS, k)) $('#list h2').focus({ preventScroll: true });
+}
+$('#showdone').onchange = render;
+desktop.addEventListener('change', route);
+addEventListener('hashchange', route);
+// Refresh when you come back to the tab.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { const k = location.hash.slice(1); (Object.hasOwn(LISTS, k) ? [k] : ORDER).forEach(load); } });
+route();
+</script>
+</body>
+</html>
