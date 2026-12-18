@@ -198,8 +198,9 @@ function build(L, rows, showDone) {
   }
   return out.filter(x => !x.head || x.n);
 }
-const FOLDED = new Set((() => { try { return JSON.parse(localStorage.getItem('trackers:folded')) || []; } catch { return []; } })());
-const saveFolded = () => { try { localStorage.setItem('trackers:folded', JSON.stringify([...FOLDED])); } catch {} };
+// Lists start folded; the browser remembers which ones you opened.
+const OPENED = new Set((() => { try { return JSON.parse(localStorage.getItem('trackers:opened')) || []; } catch { return []; } })());
+const saveOpened = () => { try { localStorage.setItem('trackers:opened', JSON.stringify([...OPENED])); } catch {} };
 const cacheKey = k => 'trackers:' + k;
 function load(k) {
   const L = LISTS[k];
@@ -230,8 +231,8 @@ function items(k, showDone) {
       const key = k + '|' + f.head, g = el('h3'), b = el('button', '', 'fold'), grp = el('div', '', 'grp');
       b.type = 'button'; b.append(el('span', '', 'chev'), el('span', f.head, 'hname'));
       const set = shut => { g.classList.toggle('shut', shut); grp.hidden = shut; b.setAttribute('aria-expanded', String(!shut)); };
-      set(FOLDED.has(key));
-      b.onclick = () => { const shut = !g.classList.contains('shut'); shut ? FOLDED.add(key) : FOLDED.delete(key); saveFolded(); set(shut); };
+      set(!OPENED.has(key));
+      b.onclick = () => { const shut = !g.classList.contains('shut'); shut ? OPENED.delete(key) : OPENED.add(key); saveOpened(); set(shut); };
       g.append(b);
       if (f.url) { const a = el('a', '↗', 'src'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open the list'; a.setAttribute('aria-label', 'Open ' + f.head); g.append(a); }
       g.append(el('span', String(f.n), 'cnt')); box.append(g, grp); target = grp; continue;
