@@ -122,6 +122,7 @@ const ICON = {
   music:'<path fill="#2f6fed" fill-rule="evenodd" d="M26 2a24 24 0 1 0 0 48a24 24 0 1 0 0-48zM26 19a7 7 0 1 1 0 14a7 7 0 1 1 0-14z"/>',
   tutorials:'<path fill="#f08a1d" d="M2 50V34h16V18h16V2h16v48z"/>',
   ideas:'<path fill="#1f9d6b" d="M2 40a24 24 0 0 1 48 0z"/>',
+  visual:'<path fill="#8a4fd3" fill-rule="evenodd" d="M2 26q24-34 48 0q-24 34-48 0zM26 18a8 8 0 1 0 0 16a8 8 0 1 0 0-16z"/>',
   reading:'<path fill="#8d8d8d" d="M4 2h44v8H4zM4 22h44v8H4zM4 42h26v8H4z"/>'
 };
 // The person who made it, never the 80 Level middleman.
@@ -148,6 +149,10 @@ const LISTS = {
     title:'Idea', usual:'Idea', done:['Made','Parked'],
     by: t => maker(t('Creator')), lines: t => [[t('Theme')]], more: t => [t('Notes')],
     links: t => [[linkName(t('Link')), t('Link')], [linkName(t('Link 2')), t('Link 2')]] },
+  visual: { name:'Visual inspiration', say:'Archives and references', id:'14f-xNy_7BzZSd9cn-bO2rHyLieyUwYHmJcfKiAgrUKk',
+    title:'Name', usual:'To explore', done:['Explored','Pass'], headLink:'Source link',
+    by: t => t('Maker'), lines: t => [[t('Type')]], more: t => [t('About'), t('Notes')],
+    links: t => [[linkName(t('Link')), t('Link')]] },
   reading: { name:'AI reading', say:'Articles and studies to read', id:'1uUqFh5DA_V9q2_BcETjqebxYxuFhhRGEd09w4c0pPjw',
     title:'Title', usual:'To read', done:['Read','Keeper','Skipped'], tap:true,
     intro:['Read the write-up: The End of the World As We Know It', 'https://claude.ai/artifact/E4RHfrqSUJfsRPYkqMHrTR'],
