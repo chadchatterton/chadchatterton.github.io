@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music tracker</title>
+<meta name="claude:search" content="A music website for browsing albums to hear. It opens on the albums that appear on the most lists, then gives every year-end list, record label and artist its own page, with search, genre filters and a menu that stays on screen. Blue and white, with vinyl records as the motif. Also: album tracker, listening list, record guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#595959,#adadad);--line:light-dark(#dedede,#34363a);--blue:light-dark(#1f5fe0,#1c4fb8);--link:light-dark(#1a55cc,#8db4ff);--tint:light-dark(#eaf1ff,#1b2538)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.025em;font-weight:700}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(4vw,18px)}
+.soft{color:var(--soft)}
+
+/* Menu: along the bottom on a phone, along the top on a computer. Always on screen. */
+#menu{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#menu div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:auto}
+#menu a{display:grid;justify-items:center;gap:3px;padding:9px 0 8px;font-size:13px;font-weight:500;text-decoration:none;color:var(--soft)}
+#menu svg{width:24px;height:24px}
+#menu a[aria-current]{color:var(--link);font-weight:700}
+#top{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:4;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:600}
+
+/* Front page */
+.hero{background:var(--blue);color:#fff;overflow:hidden;position:relative}
+.hero .wrap{position:relative;padding-block:18px 26px;min-height:270px;display:flex;flex-direction:column}
+.hero .rec{position:absolute;width:min(66vw,400px);right:max(-20vw,-110px);top:-58px}
+.hero a.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;align-self:flex-start}
+.hero h1{margin-top:auto;font-size:clamp(48px,11vw,76px)}
+.hero p{font-size:17px;margin-top:6px;position:relative}
+.sec{padding-top:28px}
+.sec>header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
+.more{color:var(--link);font-weight:600;flex:none;padding:8px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;list-style:none}
+.tiles a{display:block;height:100%;min-height:64px;background:var(--tint);border-radius:8px;padding:11px 13px;text-decoration:none}
+.tiles b{display:block;line-height:1.2;font-weight:600}
+.tiles small{display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-top:3px}
+.tiles a:hover b,.idx a:hover b{text-decoration:underline}
+
+/* Index of lists, labels or artists */
+.page{padding-top:22px}
+.page>h1+p{margin-top:8px;max-width:60ch}
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 18px;list-style:none;margin-top:8px}
+.idx a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;height:100%;align-content:start;padding:11px 0 12px;border-top:1px solid var(--line);text-decoration:none}
+.idx b{font-size:16px;font-weight:600;line-height:1.25}
+.idx i{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.idx small{font-size:14px;line-height:1.3;color:var(--soft);grid-column:1}
+.mix{grid-column:1/-1;display:flex;gap:2px;height:7px;margin-top:8px}
+.mix span{border-radius:2px;background:var(--g)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft);margin-top:12px}
+.page h2{margin-top:26px}
+
+/* One list */
+.stick{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.stick .wrap{display:flex;align-items:center;gap:6px;min-height:52px}
+.stick a.back{font-weight:600;flex:none;display:flex;align-items:center;min-height:44px;margin-right:auto}
+.stick a.step{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:22px;text-decoration:none;font-size:20px}
+.stick button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;font-weight:500}
+.src{display:inline-block;color:var(--link);font-weight:600;padding:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.chips button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 11px;border:1px solid var(--line);border-radius:22px;background:none;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 2px,var(--g) 2.5px)}
+
+/* Albums */
+.albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 32px;list-style:none;margin-top:12px}
+.albums li{border-top:1px solid var(--line);padding:14px 0 10px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.albums .rank{grid-template-columns:46px minmax(0,1fr)}
+.rank .n{font-size:40px;line-height:.95;font-weight:700;letter-spacing:-.04em;color:var(--link);grid-row:1/9}
+.rank>:not(.n){grid-column:2}
+.albums b{font-size:19px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.albums em{font-style:normal;font-weight:500;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.albums .meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:15px;color:var(--soft);margin-top:3px}
+.albums p{margin-top:6px}
+.albums p.on{font-size:15px;color:var(--soft)}
+.albums .go{justify-self:start;color:var(--link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.fit{color:var(--ink);font-weight:600}
+.done b,.done em{color:var(--soft)}
+/* Titles only: two to a row on a phone */
+.brief{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 16px}
+.brief li{padding:9px 0}
+.brief p,.brief .meta span:not(.dot),.brief .go{display:none}
+.brief li,.brief .rank{position:relative}
+.brief b{font-size:16px}.brief em{font-size:15px;font-weight:400;color:var(--soft)}
+.brief .meta{position:absolute;right:0;top:9px;margin:4px 0 0}
+.brief b{padding-right:18px}
+.brief .rank{grid-template-columns:26px minmax(0,1fr)}.brief .n{font-size:24px}
+#q{width:100%;min-height:52px;font-size:18px;padding:0 16px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);margin-top:14px}
+
+@media(min-width:900px){
+ .idx{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 32px}
+ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body{padding:57px 0 48px}
+ #menu{inset:0 0 auto;border:0;border-bottom:1px solid var(--line);padding:0}
+ #menu div{display:flex;gap:28px;max-width:1240px;padding-inline:max(4vw,18px)}
+ #menu a{display:flex;align-items:center;gap:8px;font-size:16px;height:56px;padding:0}
+ #menu svg{width:20px;height:20px}
+ #top{bottom:24px;right:24px}
+ .stick{top:56px}
+ .hero .wrap{min-height:320px}
+ .hero .rec{width:560px;right:4vw;top:-60px}
+}
+</style>
+</head>
+<body>
+<nav id="menu" aria-label="Music"><div></div></nav>
+<main id="main" tabindex="-1" style="outline:0"></main>
+<button id="top" type="button" hidden>↑ Top</button>
+
+<script>
+{
+// ---------------------------------------------------------------
+// Reads the first tab of the Google "Music" sheet live. A row with a
+// first column but no Status is a heading, and the heading's wording
+// decides where it goes:
+//   "On several lists ..."          the ranking
+//   "Labels to explore · <Label>"   Labels
+//   "Artists to explore"            Artists (one page per artist)
+//   anything else                   Lists ("Outlet · List name", by year)
+// So a new heading in the sheet gets its own page without a code change.
+// ---------------------------------------------------------------
+const SHEET = 'https://docs.google.com/spreadsheets/d/1MvYHi3ukmBS0r9T1uhaG_E3zUf1KL7-BxUDJ0c_qiVg';
+const SOURCES = [SHEET + '/gviz/tq?tqx=out:csv&headers=1', SHEET + '/export?format=csv'];
+const BACK = '../trackers/';
+
+const GENRE = {
+  'Ambient': ['Ambient', '#23a29b'], 'Electronic': ['Electronic', '#2f6fed'], 'Drone': ['Drone', '#7a57d1'],
+  'Modern composition': ['Modern composition', '#eda11a'], 'Field recording': ['Field recording', '#4b9b45'],
+  'Experimental': ['Experimental', '#e5432d'], 'Rock / post-rock / folk / jazz': ['Rock, folk, jazz', '#8b8b8b'], 'Other': ['Other', '#c0c0c0']
+};
+const genre = g => GENRE[g] || [g || 'Other', '#c0c0c0'];
+const TABS = [['home','Home'],['ranked','Ranked'],['lists','Lists'],['labels','Labels'],['search','Search']];
+const ICON = {
+  home:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  ranked:'<path d="M4 20V4M10 20V9M16 20v-7M22 20v-3"/>',
+  lists:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  labels:'<path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'
+};
+
+const $ = s => document.querySelector(s);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('music:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('music:' + k, JSON.stringify(v)); } catch {} } };
+// Everything from the sheet is escaped before it reaches the page.
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const slug = s => s.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+const web = u => /^https?:\/\//.test(u) ? u : '';
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+let D = null, err = '', pick = '', query = '', brief = store.get('brief') === true;
+
+// ---------- reading the sheet ----------
+function parseCSV(s) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function build(rows) {
+  const h = rows[0].map(s => s.trim()), secs = []; let sec = null;
+  for (const r of rows.slice(1)) {
+    const t = n => (r[h.indexOf(n)] || '').trim(), first = (r[0] || '').trim(), status = t('Status');
+    if (!status) { if (first) secs.push(sec = { head: first.replace(/\s*\(\d+(?: albums?)?\)\s*$/, ''), albums: [], url: '' }); continue; }
+    if (!sec) secs.push(sec = { head: 'Other finds', albums: [], url: '' });
+    let note = t('Notes'), on = [];
+    const fit = /★ Fits your taste\.?/.test(note); note = note.replace(/★ Fits your taste\.?\s*/, '');
+    const m = note.match(/^On (\d+) lists: (.*?)\.(?:\s+|$)/);
+    if (m) { on = m[2].split(' · '); note = note.slice(m[0].length); }
+    else note = note.replace(/Also on ([^.]+)\.\s*/g, (_, x) => { on.push(x); return ''; });
+    sec.url ||= web(t('Source link'));
+    sec.albums.push({ artist: t('Artist'), album: t('Album'), status, genre: t('Genre'), year: t('Year'), listen: web(t('Listen link')), nas: /^(yes|true)$/i.test(t('On NAS')), note: note.trim(), on, fit, count: m ? +m[1] : 0, sec });
+  }
+  const d = { ranked: [], lists: [], labels: [], artists: [], all: [] }, ids = new Set();
+  const add = (kind, s) => { let id = kind + '-' + (slug(s.head) || 'x'); while (ids.has(id)) id += '-2'; ids.add(id); s.id = id; s.kind = kind; d[kind + 's'].push(s); };
+  for (const s of secs) {
+    if (!s.albums.length) continue;
+    if (/^on several lists/i.test(s.head)) { d.ranked = s.albums; continue; }
+    d.all.push(...s.albums);
+    const [a, ...b] = s.head.split(' · ');
+    if (/^labels to explore/i.test(a)) { s.name = b.join(' · ') || a; s.sub = ''; add('label', s); }
+    else if (/^artists to explore/i.test(a)) {
+      const by = new Map();
+      for (const x of s.albums) { if (!by.has(x.artist)) by.set(x.artist, []); by.get(x.artist).push(x); }
+      for (const [n, albums] of by) add('artist', { head: n, name: n, sub: '', url: '', albums });
+    }
+    else { s.name = a; s.sub = b.join(' · '); s.year = (s.head.match(/\b(?:19|20)\d\d\b/) || [''])[0]; add('list', s); }
+  }
+  // Keep one outlet's lists next to each other, newest year first.
+  const seen = [...new Set(d.lists.map(s => s.name))];
+  d.lists.sort((a, b) => (b.year || '0').localeCompare(a.year || '0') || seen.indexOf(a.name) - seen.indexOf(b.name));
+  // The ranking mirrors rows further down, which hold the links and taste marks.
+  const key = x => (x.artist + '|' + x.album).toLowerCase(), full = new Map(d.all.map(x => [key(x), x]));
+  for (const x of d.ranked) { const f = full.get(key(x)); if (f) { x.listen ||= f.listen; x.fit ||= f.fit; x.nas ||= f.nas; } }
+  return d;
+}
+async function load() {
+  for (const u of SOURCES) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw 0;
+      const t = await r.text(); if (/^\s*</.test(t)) throw 0;
+      const rows = parseCSV(t), fresh = JSON.stringify(rows), same = D && fresh === load.last;
+      D = build(rows); load.last = fresh; store.set('rows', rows);
+      if (!same || err) { err = ''; draw(true); }
+      return;
+    } catch {}
+  }
+  err = D ? 'Couldn’t reach the sheet, so this is the last copy loaded.' : 'Couldn’t reach the sheet just now. Try again in a moment.';
+  draw(true);
+}
+
+// ---------- pieces ----------
+const dot = g => `<span class="dot" style="--g:${genre(g)[1]}"></span>`;
+const listenURL = x => x.listen || 'https://bandcamp.com/search?q=' + encodeURIComponent((x.artist.replace(/\s*\(compiler\)/, '') + ' ' + x.album).trim()) + '&item_type=a';
+const album = (x, where) => {
+  const direct = x.listen && !/bandcamp\.com\/search/.test(x.listen);
+  return `<li class="${x.count ? 'rank' : ''} ${/^(Heard|Pass)$/.test(x.status) ? 'done' : ''}">
+  ${x.count ? `<span class="n" title="On ${x.count} lists">${x.count}</span>` : ''}
+  <b>${esc(x.album || x.artist)}</b>${x.album ? `<em>${esc(x.artist)}</em>` : ''}
+  <div class="meta">${dot(x.genre)}<span>${[genre(x.genre)[0], x.year, x.status === 'To hear' ? '' : x.status, x.nas ? 'On NAS' : ''].filter(Boolean).map(esc).join(' · ')}</span>${x.fit ? '<span class="fit">★ Fits your taste</span>' : ''}</div>
+  ${x.note ? `<p>${esc(x.note)}</p>` : ''}
+  ${x.on.length ? `<p class="on">${x.count ? 'On' : 'Also on'} ${esc(x.on.join(' · '))}</p>` : ''}
+  ${where ? `<p class="on">From <a href="#${x.sec.id || 'artists'}">${esc(x.sec.head)}</a></p>` : ''}
+  <a class="go" href="${esc(listenURL(x))}" target="_blank" rel="noopener">${direct ? 'Listen' : 'Find on Bandcamp'}</a></li>`;
+};
+const grid = (xs, where) => `<ul class="albums ${brief ? 'brief' : ''}">${xs.map(x => album(x, where)).join('')}</ul>`;
+const mix = xs => {
+  const n = {}; for (const x of xs) n[x.genre] = (n[x.genre] || 0) + 1;
+  const order = Object.keys(GENRE);
+  return `<span class="mix">${Object.entries(n).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([g, c]) => `<span style="flex:${c};--g:${genre(g)[1]}" title="${esc(genre(g)[0])}: ${c}"></span>`).join('')}</span>`;
+};
+const index = ss => `<ul class="idx">${ss.map(s => `<li><a href="#${s.id}"><b>${esc(s.name)}</b><i>${s.albums.length}</i>${s.sub ? `<small>${esc(s.sub)}</small>` : ''}${mix(s.albums)}</a></li>`).join('')}</ul>`;
+const tiles = ss => `<ul class="tiles">${ss.map(s => `<li><a href="#${s.id}"><b>${esc(s.name)}</b><small>${esc([s.sub, s.albums.length].filter(Boolean).join(' · '))}</small></a></li>`).join('')}</ul>`;
+const key = () => `<p class="key">${Object.keys(GENRE).filter(g => D.all.some(x => x.genre === g)).map(g => `<span>${dot(g)} ${genre(g)[0]}</span>`).join('')}</p>`;
+const sizeBtn = () => `<button type="button" data-do="brief">${brief ? 'Show details' : 'Titles only'}</button>`;
+const chips = xs => {
+  const n = new Map(); for (const x of xs) n.set(x.genre, (n.get(x.genre) || 0) + 1);
+  const fits = xs.filter(x => x.fit).length, on = [...n].sort((a, b) => b[1] - a[1]);
+  if (on.length < 2 && (!fits || fits === xs.length)) return '';
+  const b = (v, l, c) => `<button type="button" data-pick="${esc(v)}" aria-pressed="${pick === v}">${l} ${c}</button>`;
+  return `<div class="chips">${b('', 'All', xs.length)}${fits ? b('★', '★ Your taste', fits) : ''}${on.map(([g, c]) => b(g, dot(g) + esc(genre(g)[0]), c)).join('')}</div>`;
+};
+const picked = xs => !pick ? xs : xs.filter(x => pick === '★' ? x.fit : x.genre === pick);
+const record = `<svg class="rec" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="198" fill="#101317"/><g fill="none" stroke="#3a4048" stroke-width="1.5">${[186,174,165,152,141,130,116,104,92].map(r => `<circle cx="200" cy="200" r="${r}"/>`).join('')}</g><path d="M200 200 60 60A198 198 0 0 1 118 20zM200 200 340 340A198 198 0 0 1 282 380z" fill="#fff" opacity=".09"/><circle cx="200" cy="200" r="72" fill="#f5c02e"/><circle cx="200" cy="200" r="58" fill="none" stroke="#101317" stroke-width="1.5"/><circle cx="200" cy="200" r="8" fill="var(--blue)"/></svg>`;
+
+// ---------- pages ----------
+const PAGES = {
+  home: () => `<section class="hero"><div class="wrap">${record}<a class="back" href="${BACK}">← All trackers</a><h1>Music</h1><p>${plural(D.all.length, 'album')} from ${plural(D.lists.length, 'list')} and ${plural(D.labels.length, 'label')}</p></div></section>
+   <div class="wrap">
+   <section class="sec"><header><h2>On the most lists</h2><a class="more" href="#ranked">All ${D.ranked.length}</a></header>
+   <ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul></section>
+   <section class="sec"><header><h2>Lists</h2><a class="more" href="#lists">Compare all ${D.lists.length}</a></header>${tiles(D.lists)}</section>
+   ${D.labels.length ? `<section class="sec"><header><h2>Labels to explore</h2><a class="more" href="#labels">See all</a></header>${tiles(D.labels)}</section>` : ''}
+   ${D.artists.length ? `<section class="sec"><header><h2>Artists to explore</h2></header>${tiles(D.artists)}</section>` : ''}</div>`,
+
+  ranked: () => {
+    const xs = picked(D.ranked);
+    return `<div class="stick"><div class="wrap"><a class="back" href="#home">← Music</a>${sizeBtn()}</div></div>
+    <div class="wrap page"><h1>On several lists</h1><p class="soft">Albums that more than one list chose. The number is how many.</p>${chips(D.ranked)}${grid(xs)}</div>`;
+  },
+  lists: () => {
+    const years = [...new Set(D.lists.map(s => s.year))];
+    return `<div class="wrap page"><h1>Lists</h1><p class="soft">Each bar shows the mix of genres in that list.</p>${key()}
+    ${years.map(y => `<h2>${y || 'Undated'}</h2>${index(D.lists.filter(s => s.year === y))}`).join('')}</div>`;
+  },
+  labels: () => `<div class="wrap page"><h1>Labels to explore</h1><p class="soft">A few records from each label to start with.</p>${index(D.labels)}
+    ${D.artists.length ? `<h2>Artists to explore</h2>${index(D.artists)}` : ''}</div>`,
+  search: () => `<div class="stick"><div class="wrap"><a class="back" href="#home">← Music</a>${sizeBtn()}</div></div>
+    <div class="wrap page"><h1>Search</h1><input id="q" type="search" placeholder="Artist, album, label or word" aria-label="Search the music tracker" autocomplete="off" value="${esc(query)}"><div id="hits">${hits()}</div></div>`,
+  one: s => {
+    const ss = D[s.kind + 's'], i = ss.indexOf(s), go = (o, a, l) => o ? `<a class="step" href="#${o.id}" aria-label="${l}: ${esc(o.head)}">${a}</a>` : '';
+    const up = s.kind === 'list' ? ['lists', 'All lists'] : ['labels', 'All labels'];
+    return `<div class="stick"><div class="wrap"><a class="back" href="#${up[0]}">← ${up[1]}</a>${sizeBtn()}${go(ss[i - 1], '‹', 'Previous')}${go(ss[i + 1], '›', 'Next')}</div></div>
+    <div class="wrap page"><h1>${esc(s.name)}</h1><p class="soft">${esc([s.sub, plural(s.albums.length, 'album')].filter(Boolean).join(' · '))}</p>
+    ${s.url ? `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener">${s.kind === 'label' ? 'Visit the label' : 'Read the original'} ↗</a>` : ''}
+    ${chips(s.albums)}${grid(picked(s.albums))}</div>`;
+  }
+};
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function hits() {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const found = D.all.filter(x => { x.text ||= plain([x.artist, x.album, x.genre, x.year, x.note, x.sec.head, x.on.join(' ')].join(' ')); return words.every(w => x.text.includes(w)); });
+  const xs = words.length || pick ? picked(found) : [];
+  return chips(found) + (words.length || pick ? `<p class="soft">${plural(xs.length, 'album')}${xs.length > 100 ? ', showing the first 100' : ''}</p>` : '<p class="soft">Type a word, or tap a genre.</p>') + grid(xs.slice(0, 100), true);
+}
+
+// ---------- drawing and moving around ----------
+let at = '', moved = false; const spot = {};
+function draw(stay) {
+  const id = location.hash.slice(1) || 'home', main = $('#main');
+  if (stay && id === 'search' && $('#q') && D) { $('#hits').innerHTML = hits(); return; }
+  if (!stay) pick = '';
+  let tab = id, name = '';
+  if (!D) main.innerHTML = `<div class="wrap page"><h1>Music</h1><p>${esc(err || 'Loading the albums…')}</p></div>`;
+  else {
+    const s = [...D.lists, ...D.labels, ...D.artists].find(x => x.id === id);
+    if (s) { tab = s.kind === 'list' ? 'lists' : 'labels'; name = s.name; }
+    else { if (id === 'artists') tab = 'labels'; if (!TABS.some(t => t[0] === tab)) tab = 'home'; name = tab === 'home' ? '' : TABS.find(t => t[0] === tab)[1]; }
+    main.innerHTML = (err ? `<div class="wrap"><p class="soft" role="status">${esc(err)}</p></div>` : '') + (s ? PAGES.one(s) : PAGES[tab]());
+  }
+  document.title = name ? name + ' · Music tracker' : 'Music tracker';
+  $('#menu div').innerHTML = TABS.map(([k, l]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</a>`).join('');
+  if (!stay) { scrollTo(0, moved ? 0 : spot[id] || 0); if (at) main.focus({ preventScroll: true }); }
+  at = id; moved = false;
+}
+history.scrollRestoration = 'manual';
+addEventListener('scroll', () => { if ((location.hash.slice(1) || 'home') === at) spot[at] = scrollY; $('#top').hidden = scrollY < 900; }, { passive: true });
+addEventListener('hashchange', () => draw());
+$('#top').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button');
+  // A tapped link opens at the top; the browser's Back returns to where you were.
+  if (a) { if (a.getAttribute('href').slice(1) === (location.hash.slice(1) || 'home')) { e.preventDefault(); scrollTo(0, 0); } else moved = true; }
+  if (b?.dataset.pick !== undefined) { pick = b.dataset.pick; draw(true); [...document.querySelectorAll('[data-pick]')].find(x => x.dataset.pick === pick)?.focus({ preventScroll: true }); }
+  if (b?.dataset.do === 'brief') { brief = !brief; store.set('brief', brief); draw(true); $('[data-do=brief]').textContent = brief ? 'Show details' : 'Titles only'; scrollTo(0, 0); }
+});
+addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#hits').innerHTML = hits(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+try { const r = store.get('rows'); if (r) { D = build(r); load.last = JSON.stringify(r); } } catch {}
+draw(); load();
+}
+</script>
+</body>
+</html>
