@@ -25,6 +25,7 @@ svg.ico{flex:none}
 #front nav b{display:block;font-weight:600;font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.02em}
 #front nav span{display:block;color:var(--soft);margin-top:4px}
 #front nav a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+#front .old{color:var(--soft);align-self:flex-start;min-height:44px;display:flex;align-items:center}
 #front svg{width:52px;height:52px}
 
 /* ---------- Phone: one list ---------- */
@@ -97,6 +98,7 @@ h3.shut+.grp+h3{margin-top:18px}
 <main id="front" hidden>
 <h1>Trackers</h1>
 <nav aria-label="Trackers"></nav>
+<a class="old" href="#music">Old music list (backup)</a>
 </main>
 
 <main id="list" hidden>
@@ -137,6 +139,7 @@ const LISTS = {
     more: t => [t('About'), t('Notes')], links: t => [['Letterboxd', t('Letterboxd link')]] },
   music: { name:'Music', say:'Albums to hear', id:'1MvYHi3ukmBS0r9T1uhaG_E3zUf1KL7-BxUDJ0c_qiVg',
     title:'Album', usual:'To hear', done:['Heard','Keeper','Pass'], headLink:'Source link',
+    site:'../music/', intro:['Open the music website', '../music/'],
     by: t => t('Artist'), lines: t => [[t('Genre'), t('Year'), /^(yes|true)$/i.test(t('On NAS')) ? 'On NAS' : '']],
     more: t => [t('Notes')],
     links: t => { const u = t('Listen link'); return [[u && !/bandcamp\.com\/search/.test(u) ? 'Listen' : 'Listen on Bandcamp', u || bandcamp(t('Artist'), t('Album'))]]; } },
@@ -289,7 +292,7 @@ function render() {
     $('#desk').hidden = true; $('#front').hidden = false;
     const nav = $('#front nav');
     if (!nav.children.length) for (const key of ORDER) {
-      const a = el('a'); a.href = '#' + key;
+      const a = el('a'); a.href = LISTS[key].site || '#' + key; // Music has its own website
       a.innerHTML = `<div><b></b><span></span></div>${icon(key)}`;
       a.querySelector('b').textContent = LISTS[key].name; a.querySelector('span').textContent = LISTS[key].say;
       nav.append(a);
