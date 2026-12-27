@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Music tracker</title>
-<meta name="claude:search" content="A music website for browsing albums to hear. It opens on the albums that appear on the most lists, then gives every year-end list, record label and artist its own page, with search, genre filters and a menu that stays on screen. Blue and white, with vinyl records as the motif. Also: album tracker, listening list, record guide.">
+<meta name="claude:search" content="A music website for browsing albums to hear. It opens on the albums that appear on the most lists, then gives every year-end list, record label and artist its own page, with search, genre filters and a menu that stays on screen. Blue and white, with a colour for each genre. Also: album tracker, listening list, record guide.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
@@ -33,12 +33,11 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 #top{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:4;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:600}
 
 /* Front page */
-.hero{background:var(--blue);color:#fff;overflow:hidden;position:relative}
-.hero .wrap{position:relative;padding-block:18px 26px;min-height:270px;display:flex;flex-direction:column}
-.hero .rec{position:absolute;width:min(66vw,400px);right:max(-20vw,-110px);top:-58px}
+.hero{background:var(--blue);color:#fff;}
+.hero .wrap{padding-block:10px 22px}
 .hero a.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;align-self:flex-start}
-.hero h1{margin-top:auto;font-size:clamp(48px,11vw,76px)}
-.hero p{font-size:17px;margin-top:6px;position:relative}
+.hero h1{margin-top:10px;font-size:clamp(48px,11vw,76px)}
+.hero p{font-size:17px;margin-top:6px}
 .sec{padding-top:28px}
 .sec>header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
 .more{color:var(--link);font-weight:600;flex:none;padding:8px 0}
@@ -108,8 +107,6 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
  #menu svg{width:20px;height:20px}
  #top{bottom:24px;right:24px}
  .stick{top:56px}
- .hero .wrap{min-height:320px}
- .hero .rec{width:560px;right:4vw;top:-60px}
 }
 </style>
 </head>
@@ -257,11 +254,10 @@ const chips = xs => {
   return `<div class="chips">${b('', 'All', xs.length)}${fits ? b('★', '★ Your taste', fits) : ''}${on.map(([g, c]) => b(g, dot(g) + esc(genre(g)[0]), c)).join('')}</div>`;
 };
 const picked = xs => !pick ? xs : xs.filter(x => pick === '★' ? x.fit : x.genre === pick);
-const record = `<svg class="rec" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="198" fill="#101317"/><g fill="none" stroke="#3a4048" stroke-width="1.5">${[186,174,165,152,141,130,116,104,92].map(r => `<circle cx="200" cy="200" r="${r}"/>`).join('')}</g><path d="M200 200 60 60A198 198 0 0 1 118 20zM200 200 340 340A198 198 0 0 1 282 380z" fill="#fff" opacity=".09"/><circle cx="200" cy="200" r="72" fill="#f5c02e"/><circle cx="200" cy="200" r="58" fill="none" stroke="#101317" stroke-width="1.5"/><circle cx="200" cy="200" r="8" fill="var(--blue)"/></svg>`;
 
 // ---------- pages ----------
 const PAGES = {
-  home: () => `<section class="hero"><div class="wrap">${record}<a class="back" href="${BACK}">← All trackers</a><h1>Music</h1><p>${plural(D.all.length, 'album')} from ${plural(D.lists.length, 'list')} and ${plural(D.labels.length, 'label')}</p></div></section>
+  home: () => `<section class="hero"><div class="wrap"><a class="back" href="${BACK}">← All trackers</a><h1>Music</h1><p>${plural(D.all.length, 'album')} from ${plural(D.lists.length, 'list')} and ${plural(D.labels.length, 'label')}</p></div></section>
    <div class="wrap">
    <section class="sec"><header><h2>On the most lists</h2><a class="more" href="#ranked">All ${D.ranked.length}</a></header>
    <ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul></section>
