@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#595959,#adadad);--line:light-dark(#dedede,#34363a);--blue:light-dark(#1f5fe0,#1c4fb8);--link:light-dark(#1a55cc,#8db4ff);--tint:light-dark(#eaf1ff,#1b2538)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#595959,#adadad);--line:light-dark(#dedede,#34363a);--blue:light-dark(#1f5fe0,#1c4fb8);--link:light-dark(#1a55cc,#8db4ff);--tint:light-dark(#eaf1ff,#1b2538);--red:light-dark(#c22f1c,#c23a28)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -84,12 +84,24 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 .albums p{margin-top:6px}
 .albums p.on{font-size:15px;color:var(--soft)}
 .albums .go{justify-self:start;color:var(--link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 14px}
+.acts button{min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--soft);font-weight:500}
+.acts button.sure{padding:0 16px;border-radius:22px;background:var(--red);color:#fff;font-weight:600}
+.acts button:disabled{opacity:.6;cursor:default}
+.acts .say{flex-basis:100%;font-size:15px;color:var(--ink)}
+dialog{width:min(92vw,400px);border:1px solid var(--line);border-radius:12px;padding:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog p{margin-top:8px}
+dialog input{width:100%;min-height:48px;font-size:18px;padding:0 14px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);margin-top:14px}
+dialog div{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+dialog button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:22px;background:none;font-weight:600}
+dialog button[value=ok]{background:var(--ink);color:var(--bg)}
 .fit{color:var(--ink);font-weight:600}
 .done b,.done em{color:var(--soft)}
 /* Titles only: two to a row on a phone */
 .brief{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 16px}
 .brief li{padding:9px 0}
-.brief p,.brief .meta span:not(.dot),.brief .go{display:none}
+.brief p,.brief .meta span:not(.dot),.brief .acts{display:none}
 .brief li,.brief .rank{position:relative}
 .brief b{font-size:16px}.brief em{font-size:15px;font-weight:400;color:var(--soft)}
 .brief .meta{position:absolute;right:0;top:9px;margin:4px 0 0}
@@ -114,6 +126,9 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 <nav id="menu" aria-label="Music"><div></div></nav>
 <main id="main" tabindex="-1" style="outline:0"></main>
 <button id="top" type="button" hidden>↑ Top</button>
+<dialog id="ask" aria-labelledby="askh"><form method="dialog"><h2 id="askh">Passcode</h2><p id="askp"></p>
+<input id="code" type="password" autocomplete="current-password" aria-label="Passcode">
+<div><button type="button" id="askno">Cancel</button><button value="ok">Delete album</button></div></form></dialog>
 
 <script>
 {
@@ -131,6 +146,9 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 const SHEET = 'https://docs.google.com/spreadsheets/d/1MvYHi3ukmBS0r9T1uhaG_E3zUf1KL7-BxUDJ0c_qiVg';
 const SOURCES = [SHEET + '/gviz/tq?tqx=out:csv&headers=1', SHEET + '/export?format=csv'];
 const BACK = '../trackers/';
+// The web address of the script in delete-script.gs, once it is deployed.
+// It checks the passcode, so the address itself is no secret. Empty = no Delete buttons.
+const DELETE_URL = '';
 
 const GENRE = {
   'Ambient': ['Ambient', '#23a29b'], 'Electronic': ['Electronic', '#2f6fed'], 'Drone': ['Drone', '#7a57d1'],
@@ -209,12 +227,20 @@ function build(rows) {
   for (const x of d.ranked) { const f = full.get(key(x)); if (f) { x.listen ||= f.listen; x.fit ||= f.fit; x.nas ||= f.nas; } }
   return d;
 }
+// Google can serve the old sheet for a moment after a delete, so albums deleted
+// here stay hidden until a fresh copy arrives without them.
+const gone = new Set(), rowKey = (a, b) => (a.trim() + '|' + b.trim()).toLowerCase();
+function without(rows) {
+  const have = new Set(rows.map(r => rowKey(r[0] || '', r[1] || '')));
+  for (const k of gone) if (!have.has(k)) gone.delete(k);
+  return gone.size ? rows.filter(r => !gone.has(rowKey(r[0] || '', r[1] || ''))) : rows;
+}
 async function load() {
   for (const u of SOURCES) {
     try {
       const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw 0;
       const t = await r.text(); if (/^\s*</.test(t)) throw 0;
-      const rows = parseCSV(t), fresh = JSON.stringify(rows), same = D && fresh === load.last;
+      const rows = without(parseCSV(t)), fresh = JSON.stringify(rows), same = D && fresh === load.last;
       D = build(rows); load.last = fresh; store.set('rows', rows);
       if (!same || err) { err = ''; draw(true); }
       return;
@@ -236,7 +262,7 @@ const album = (x, where) => {
   ${x.note ? `<p>${esc(x.note)}</p>` : ''}
   ${x.on.length ? `<p class="on">${x.count ? 'On' : 'Also on'} ${esc(x.on.join(' · '))}</p>` : ''}
   ${where ? `<p class="on">From <a href="#${x.sec.id || 'artists'}">${esc(x.sec.head)}</a></p>` : ''}
-  <a class="go" href="${esc(listenURL(x))}" target="_blank" rel="noopener">${direct ? 'Listen' : 'Find on Bandcamp'}</a></li>`;
+  <div class="acts"><a class="go" href="${esc(listenURL(x))}" target="_blank" rel="noopener">${direct ? 'Listen' : 'Find on Bandcamp'}</a>${DELETE_URL ? `<button type="button" data-del="${esc(JSON.stringify([x.artist, x.album]))}" aria-label="Delete ${esc(x.album || x.artist)}">Delete</button>` : ''}</div></li>`;
 };
 const grid = (xs, where) => `<ul class="albums ${brief ? 'brief' : ''}">${xs.map(x => album(x, where)).join('')}</ul>`;
 const mix = xs => {
@@ -301,6 +327,64 @@ function hits() {
   return chips(found) + (words.length || pick ? `<p class="soft">${plural(xs.length, 'album')}${xs.length > 100 ? ', showing the first 100' : ''}</p>` : '<p class="soft">Type a word, or tap a genre.</p>') + grid(xs.slice(0, 100), true);
 }
 
+// ---------- deleting ----------
+// Two taps, then the script behind the sheet removes the album's rows. The
+// passcode is asked for once and kept in this browser only.
+const SAY = {
+  setup: 'The delete script has no passcode set yet.', wait: 'Too many wrong passcodes. Try again in 15 minutes.',
+  busy: 'The sheet is busy. Try again in a moment.', none: 'That album isn’t in the sheet any more, or its name was changed.',
+  lost: 'No answer from the sheet. Check whether the album is gone before you try again.', other: 'The sheet couldn’t delete it. Try again in a moment.'
+};
+const askCode = why => new Promise(done => {
+  const box = $('#ask');
+  $('#askp').textContent = why; $('#code').value = ''; box.returnValue = '';
+  $('#askno').onclick = () => box.close();
+  box.onclose = () => done(box.returnValue === 'ok' ? $('#code').value.trim() : '');
+  box.showModal();
+});
+async function send(body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
+  // A plain-text body, because Google's scripts can't answer the check browsers make before sending JSON.
+  try { const r = await fetch(DELETE_URL, { method: 'POST', body: JSON.stringify(body), signal: stop.signal }); return await r.json(); }
+  catch { return { error: 'lost' }; }
+  finally { clearTimeout(timer); }
+}
+async function remove(artist, album) {
+  let code = store.get('code'), why = 'You only need to enter it once on this device.';
+  for (;;) {
+    code ||= await askCode(why);
+    if (!code) return '';
+    const r = await send({ passcode: code, artist, album });
+    if (r.error === 'passcode') { store.set('code', null); code = ''; why = 'That passcode isn’t right. Try again.'; continue; }
+    if (r.error !== 'lost') store.set('code', code);
+    if (r.deleted > 0) {
+      gone.add(rowKey(artist, album));
+      const rows = without(JSON.parse(load.last)); D = build(rows); load.last = JSON.stringify(rows); store.set('rows', rows);
+      draw(true);
+      // The genre being shown may have just lost its last album.
+      if (pick && !$('.albums li')) { pick = ''; draw(true); }
+      return '';
+    }
+    if (!r.error || r.error === 'lost') await load();
+    return SAY[r.error || 'none'] || SAY.other;
+  }
+}
+async function tapDelete(b) {
+  b.closest('.acts').querySelector('.say')?.remove();
+  if (!b.classList.contains('sure')) {
+    for (const o of document.querySelectorAll('.acts .sure:not(:disabled)')) calm(o);
+    b.classList.add('sure'); b.textContent = 'Sure?'; return;
+  }
+  b.disabled = true; b.textContent = 'Deleting…';
+  const say = await remove(...JSON.parse(b.dataset.del));
+  // The page may have been redrawn meanwhile, so find the album's button again.
+  b = [...document.querySelectorAll('[data-del]')].find(o => o.dataset.del === b.dataset.del);
+  if (!b) return;
+  calm(b);
+  if (say) { const p = document.createElement('p'); p.className = 'say'; p.setAttribute('role', 'alert'); p.textContent = say; b.closest('.acts').append(p); }
+}
+function calm(b) { b.disabled = false; b.classList.remove('sure'); b.textContent = 'Delete'; }
+
 // ---------- drawing and moving around ----------
 let at = '', moved = false; const spot = {};
 function draw(stay) {
@@ -328,6 +412,8 @@ addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button');
   // A tapped link opens at the top; the browser's Back returns to where you were.
   if (a) { if (a.getAttribute('href').slice(1) === (location.hash.slice(1) || 'home')) { e.preventDefault(); scrollTo(0, 0); } else moved = true; }
+  if (b?.dataset.del) tapDelete(b);
+  else for (const o of document.querySelectorAll('.acts .sure:not(:disabled)')) calm(o);
   if (b?.dataset.pick !== undefined) { pick = b.dataset.pick; draw(true); [...document.querySelectorAll('[data-pick]')].find(x => x.dataset.pick === pick)?.focus({ preventScroll: true }); }
   if (b?.dataset.do === 'brief') { brief = !brief; store.set('brief', brief); draw(true); $('[data-do=brief]').textContent = brief ? 'Show details' : 'Titles only'; scrollTo(0, 0); }
 });
