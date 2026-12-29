@@ -8,9 +8,9 @@
  * @OnlyCurrentDoc
  */
 const MUSIC_TAB = 261477098;  // the number after "gid=" in the sheet's address
-const MIN_LENGTH = 10;        // shortest passcode allowed
-const MAX_WRONG = 20;         // wrong guesses before everyone waits
-const WAIT_SECONDS = 900;
+const MIN_LENGTH = 4;         // shortest passcode allowed
+const MAX_WRONG = 10;         // wrong guesses before everyone waits; low, because 4 digits are easy to guess
+const WAIT_SECONDS = 21600;   // 6 hours, the longest Google's cache allows
 
 // Opening the web app's address in a browser shows whether it is set up.
 function doGet() {
