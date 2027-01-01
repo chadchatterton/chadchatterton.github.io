@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Music tracker</title>
-<meta name="claude:search" content="A music website for browsing albums to hear. It opens on the albums that appear on the most lists, then gives every year-end list, record label and artist its own page, with search, genre filters and a menu that stays on screen. Blue and white, with a colour for each genre. Also: album tracker, listening list, record guide.">
+<meta name="claude:search" content="A music website for browsing albums to hear. Its front page is a set of sections that open with a tap, and it gives every year-end list, record label and artist its own page, with search, genre filters and a menu that stays on screen. Blue and white, with a colour for each genre. Also: album tracker, listening list, record guide.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
@@ -46,6 +46,20 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 .tiles b{display:block;line-height:1.2;font-weight:600}
 .tiles small{display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-top:3px}
 .tiles a:hover b,.idx a:hover b{text-decoration:underline}
+
+/* Collapsible sections */
+.fold{border-top:1px solid var(--line)}
+.fold:last-of-type{border-bottom:1px solid var(--line)}
+.fold summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;cursor:pointer;list-style:none;font-size:20px;line-height:1.2;font-weight:600}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::before{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 2px;border:solid var(--link);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg)}
+.fold[open] summary::before{transform:translateY(-2px) rotate(45deg)}
+.fold summary h2,.fold summary h3{flex:1;margin:0;font:inherit;letter-spacing:-.01em}
+.fold summary span{color:var(--soft);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.fold summary:hover :is(h2,h3){text-decoration:underline;text-underline-offset:4px}
+.fold .in{padding:2px 0 22px}
+.fold .more{display:inline-block}
+.sec>h2{margin-bottom:10px}
 
 /* Index of lists, labels or artists */
 .page{padding-top:22px}
@@ -140,7 +154,7 @@ dialog button[value=ok]{background:var(--ink);color:var(--bg)}
 //   "Labels to explore · <Label>"   Labels
 //   "Artists to explore"            Artists (one page per artist)
 //   "Albums to revisit"             its own section, after Artists
-//   anything else                   Lists ("Outlet · List name", by year)
+//   anything else                   Lists ("Outlet · List name"), in a section by genre
 // So a new heading in the sheet gets its own page without a code change.
 // ---------------------------------------------------------------
 const SHEET = 'https://docs.google.com/spreadsheets/d/1MvYHi3ukmBS0r9T1uhaG_E3zUf1KL7-BxUDJ0c_qiVg';
@@ -189,6 +203,17 @@ function parseCSV(s) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
+// Which section a list sits in: jazz by its name, otherwise by the genre that
+// makes up at least half of it. The quiet genres count together.
+const GROUPS = ['Ambient and quiet', 'Electronic', 'Jazz', 'Rock and folk', 'Experimental', 'Mixed'];
+const LEAN = { 'Ambient': 0, 'Drone': 0, 'Field recording': 0, 'Modern composition': 0, 'Electronic': 1, 'Rock / post-rock / folk / jazz': 3, 'Experimental': 4 };
+function groupOf(s) {
+  if (/\bjazz\b/i.test(s.head)) return 'Jazz';
+  const n = GROUPS.map(() => 0);
+  for (const x of s.albums) n[LEAN[x.genre] ?? 5]++;
+  const top = n.indexOf(Math.max(...n));
+  return n[top] * 2 >= s.albums.length ? GROUPS[top] : 'Mixed';
+}
 function build(rows) {
   const h = rows[0].map(s => s.trim()), secs = []; let sec = null;
   for (const r of rows.slice(1)) {
@@ -222,6 +247,8 @@ function build(rows) {
   // Keep one outlet's lists next to each other, newest year first.
   const seen = [...new Set(d.lists.map(s => s.name))];
   d.lists.sort((a, b) => (b.year || '0').localeCompare(a.year || '0') || seen.indexOf(a.name) - seen.indexOf(b.name));
+  for (const s of d.lists) s.group = groupOf(s);
+  d.lists.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));  // so ‹ › follow the page
   // The ranking mirrors rows further down, which hold the links and taste marks.
   const key = x => (x.artist + '|' + x.album).toLowerCase(), full = new Map(d.all.map(x => [key(x), x]));
   for (const x of d.ranked) { const f = full.get(key(x)); if (f) { x.listen ||= f.listen; x.fit ||= f.fit; x.nas ||= f.nas; } }
@@ -272,6 +299,10 @@ const mix = xs => {
 };
 const index = ss => `<ul class="idx">${ss.map(s => `<li><a href="#${s.id}"><b>${esc(s.name)}</b><i>${s.albums.length}</i>${s.sub ? `<small>${esc(s.sub)}</small>` : ''}${mix(s.albums)}</a></li>`).join('')}</ul>`;
 const tiles = ss => `<ul class="tiles">${ss.map(s => `<li><a href="#${s.id}"><b>${esc(s.name)}</b><small>${esc([s.sub, s.albums.length].filter(Boolean).join(' · '))}</small></a></li>`).join('')}</ul>`;
+// Sections start closed; the browser remembers the ones you opened.
+const opened = new Set(store.get('open') || []);
+const fold = (name, n, body, h = 'h2') => `<details class="fold" data-fold="${esc(name)}" ${opened.has(name) ? 'open' : ''}><summary><${h}>${esc(name)}</${h}><span>${n}</span></summary><div class="in">${body}</div></details>`;
+const listFolds = (show, h) => GROUPS.map(g => [g, D.lists.filter(s => s.group === g)]).filter(([, ss]) => ss.length).map(([g, ss]) => fold(g, ss.length, show(ss), h)).join('');
 const key = () => `<p class="key">${Object.keys(GENRE).filter(g => D.all.some(x => x.genre === g)).map(g => `<span>${dot(g)} ${genre(g)[0]}</span>`).join('')}</p>`;
 const sizeBtn = () => `<button type="button" data-do="brief">${brief ? 'Show details' : 'Titles only'}</button>`;
 const chips = xs => {
@@ -287,24 +318,19 @@ const picked = xs => !pick ? xs : xs.filter(x => pick === '★' ? x.fit : x.genr
 const PAGES = {
   home: () => `<section class="hero"><div class="wrap"><a class="back" href="${BACK}">← All trackers</a><h1>Music</h1><p>${plural(D.all.length, 'album')} from ${plural(D.lists.length, 'list')} and ${plural(D.labels.length, 'label')}</p></div></section>
    <div class="wrap">
-   <section class="sec"><header><h2>On the most lists</h2><a class="more" href="#ranked">All ${D.ranked.length}</a></header>
-   <ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul></section>
-   <section class="sec"><header><h2>Lists</h2><a class="more" href="#lists">Compare all ${D.lists.length}</a></header>${tiles(D.lists)}</section>
-   ${D.labels.length ? `<section class="sec"><header><h2>Labels to explore</h2><a class="more" href="#labels">See all</a></header>${tiles(D.labels)}</section>` : ''}
-   ${D.artists.length ? `<section class="sec"><header><h2>Artists to explore</h2></header>${tiles(D.artists)}</section>` : ''}
-   ${D.revisits.map(s => `<section class="sec"><header><h2>${esc(s.name)}</h2><a class="more" href="#${s.id}">With notes</a></header>
-   <ul class="tiles">${s.albums.map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} ${esc(x.year)}</small></a></li>`).join('')}</ul></section>`).join('')}</div>`,
+   <section class="sec">${fold('On the most lists', D.ranked.length, `<ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul><a class="more" href="#ranked">See all ${D.ranked.length}</a>`)}
+   ${D.labels.length ? fold('Labels to explore', D.labels.length, tiles(D.labels)) : ''}
+   ${D.artists.length ? fold('Artists to explore', D.artists.length, tiles(D.artists)) : ''}
+   ${D.revisits.map(s => fold(s.name, s.albums.length, `<ul class="tiles">${s.albums.map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} ${esc(x.year)}</small></a></li>`).join('')}</ul><a class="more" href="#${s.id}">See them with notes</a>`)).join('')}</section>
+   <section class="sec"><h2>Lists</h2>${listFolds(tiles, 'h3')}</section></div>`,
 
   ranked: () => {
     const xs = picked(D.ranked);
     return `<div class="stick"><div class="wrap"><a class="back" href="#home">← Music</a>${sizeBtn()}</div></div>
     <div class="wrap page"><h1>On several lists</h1><p class="soft">Albums that more than one list chose. The number is how many.</p>${chips(D.ranked)}${grid(xs)}</div>`;
   },
-  lists: () => {
-    const years = [...new Set(D.lists.map(s => s.year))];
-    return `<div class="wrap page"><h1>Lists</h1><p class="soft">Each bar shows the mix of genres in that list.</p>${key()}
-    ${years.map(y => `<h2>${y || 'Undated'}</h2>${index(D.lists.filter(s => s.year === y))}`).join('')}</div>`;
-  },
+  lists: () => `<div class="wrap page"><h1>Lists</h1><p class="soft">${plural(D.lists.length, 'list')}, sorted by what they mostly cover. Each bar shows a list’s mix of genres.</p>${key()}
+    <section class="sec">${listFolds(index)}</section></div>`,
   labels: () => `<div class="wrap page"><h1>Labels to explore</h1><p class="soft">A few records from each label to start with.</p>${index(D.labels)}
     ${D.artists.length ? `<h2>Artists to explore</h2>${index(D.artists)}` : ''}
     ${D.revisits.length ? `<h2>Albums to revisit</h2>${index(D.revisits)}` : ''}</div>`,
@@ -407,6 +433,11 @@ function draw(stay) {
 history.scrollRestoration = 'manual';
 addEventListener('scroll', () => { if ((location.hash.slice(1) || 'home') === at) spot[at] = scrollY; $('#top').hidden = scrollY < 900; }, { passive: true });
 addEventListener('hashchange', () => draw());
+// "toggle" doesn't bubble, so it is caught on the way down.
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset?.fold; if (!k || !e.target.isConnected) return;
+  e.target.open ? opened.add(k) : opened.delete(k); store.set('open', [...opened]);
+}, true);
 $('#top').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button');
