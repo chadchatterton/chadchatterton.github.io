@@ -98,8 +98,8 @@ h2{font-size:24px;line-height:1.15;letter-spacing:-.015em;font-weight:700}
 .albums p{margin-top:6px}
 .albums p.on{font-size:15px;color:var(--soft)}
 .albums .go{justify-self:start;color:var(--link);font-weight:600;min-height:44px;display:flex;align-items:center}
-.acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 14px}
-.acts button{min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--soft);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+.acts button{margin-left:auto;min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--soft);font-weight:500}
 .acts button.sure{padding:0 16px;border-radius:22px;background:var(--red);color:#fff;font-weight:600}
 .acts button:disabled{opacity:.6;cursor:default}
 .acts .say{flex-basis:100%;font-size:15px;color:var(--ink)}
@@ -152,6 +152,7 @@ dialog button[value=ok]{background:var(--ink);color:var(--bg)}
 // decides where it goes:
 //   "On several lists ..."          the ranking
 //   "Labels to explore · <Label>"   Labels
+//   "New finds"                     artists Chad found and likes, first on Home
 //   "Artists to explore"            Artists (one page per artist)
 //   "Albums to revisit"             its own section, after Artists
 //   anything else                   Lists ("Outlet · List name"), in a section by genre
@@ -226,9 +227,9 @@ function build(rows) {
     if (m) { on = m[2].split(' · '); note = note.slice(m[0].length); }
     else note = note.replace(/Also on ([^.]+)\.\s*/g, (_, x) => { on.push(x); return ''; });
     sec.url ||= web(t('Source link'));
-    sec.albums.push({ artist: t('Artist'), album: t('Album'), status, genre: t('Genre'), year: t('Year'), listen: web(t('Listen link')), nas: /^(yes|true)$/i.test(t('On NAS')), note: note.trim(), on, fit, count: m ? +m[1] : 0, sec });
+    sec.albums.push({ artist: t('Artist'), album: t('Album'), status, genre: t('Genre'), year: t('Year'), listen: web(t('Listen link')), source: web(t('Source link')), nas: /^(yes|true)$/i.test(t('On NAS')), note: note.trim(), on, fit, count: m ? +m[1] : 0, sec });
   }
-  const d = { ranked: [], lists: [], labels: [], artists: [], revisits: [], all: [] }, ids = new Set();
+  const d = { ranked: [], lists: [], labels: [], artists: [], finds: [], revisits: [], all: [] }, ids = new Set();
   const add = (kind, s) => { let id = kind + '-' + (slug(s.head) || 'x'); while (ids.has(id)) id += '-2'; ids.add(id); s.id = id; s.kind = kind; d[kind + 's'].push(s); };
   for (const s of secs) {
     if (!s.albums.length) continue;
@@ -241,6 +242,7 @@ function build(rows) {
       for (const x of s.albums) { if (!by.has(x.artist)) by.set(x.artist, []); by.get(x.artist).push(x); }
       for (const [n, albums] of by) add('artist', { head: n, name: n, sub: '', url: '', albums });
     }
+    else if (/^new finds/i.test(a)) { s.name = a; s.sub = b.join(' · '); s.url = ''; add('find', s); }
     else if (/^albums to revisit/i.test(a)) { s.name = a; s.sub = b.join(' · '); add('revisit', s); }
     else { s.name = a; s.sub = b.join(' · '); s.year = (s.head.match(/\b(?:19|20)\d\d\b/) || [''])[0]; add('list', s); }
   }
@@ -282,14 +284,16 @@ const dot = g => `<span class="dot" style="--g:${genre(g)[1]}"></span>`;
 const listenURL = x => x.listen || 'https://bandcamp.com/search?q=' + encodeURIComponent((x.artist.replace(/\s*\(compiler\)/, '') + ' ' + x.album).trim()) + '&item_type=a';
 const album = (x, where) => {
   const direct = x.listen && !/bandcamp\.com\/search/.test(x.listen);
+  // New finds is a list of artists, so there the artist comes first.
+  const [top, under] = x.sec.kind === 'find' ? [x.artist, x.album] : [x.album || x.artist, x.album && x.artist];
   return `<li class="${x.count ? 'rank' : ''} ${/^(Heard|Pass)$/.test(x.status) ? 'done' : ''}">
   ${x.count ? `<span class="n" title="On ${x.count} lists">${x.count}</span>` : ''}
-  <b>${esc(x.album || x.artist)}</b>${x.album ? `<em>${esc(x.artist)}</em>` : ''}
+  <b>${esc(top)}</b>${under ? `<em>${esc(under)}</em>` : ''}
   <div class="meta">${dot(x.genre)}<span>${[genre(x.genre)[0], x.year, x.status === 'To hear' ? '' : x.status, x.nas ? 'On NAS' : ''].filter(Boolean).map(esc).join(' · ')}</span>${x.fit ? '<span class="fit">★ Fits your taste</span>' : ''}</div>
   ${x.note ? `<p>${esc(x.note)}</p>` : ''}
   ${x.on.length ? `<p class="on">${x.count ? 'On' : 'Also on'} ${esc(x.on.join(' · '))}</p>` : ''}
   ${where ? `<p class="on">From <a href="#${x.sec.id || 'artists'}">${esc(x.sec.head)}</a></p>` : ''}
-  <div class="acts"><a class="go" href="${esc(listenURL(x))}" target="_blank" rel="noopener">${direct ? 'Listen' : 'Find on Bandcamp'}</a>${DELETE_URL ? `<button type="button" data-del="${esc(JSON.stringify([x.artist, x.album]))}" aria-label="Delete ${esc(x.album || x.artist)}">Delete</button>` : ''}</div></li>`;
+  <div class="acts"><a class="go" href="${esc(listenURL(x))}" target="_blank" rel="noopener">${direct ? 'Listen' : 'Find on Bandcamp'}</a>${x.sec.kind === 'find' && x.source ? `<a class="go" href="${esc(x.source)}" target="_blank" rel="noopener">${/^https:\/\/(\w+\.)?soundcloud\.com\//.test(x.source) ? 'SoundCloud' : 'More'}</a>` : ''}${DELETE_URL ? `<button type="button" data-del="${esc(JSON.stringify([x.artist, x.album]))}" aria-label="Delete ${esc(x.album || x.artist)}">Delete</button>` : ''}</div></li>`;
 };
 const grid = (xs, where) => `<ul class="albums ${brief ? 'brief' : ''}">${xs.map(x => album(x, where)).join('')}</ul>`;
 const mix = xs => {
@@ -318,7 +322,8 @@ const picked = xs => !pick ? xs : xs.filter(x => pick === '★' ? x.fit : x.genr
 const PAGES = {
   home: () => `<section class="hero"><div class="wrap"><a class="back" href="${BACK}">← All trackers</a><h1>Music</h1><p>${plural(D.all.length, 'album')} from ${plural(D.lists.length, 'list')} and ${plural(D.labels.length, 'label')}</p></div></section>
    <div class="wrap">
-   <section class="sec">${fold('On the most lists', D.ranked.length, `<ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul><a class="more" href="#ranked">See all ${D.ranked.length}</a>`)}
+   <section class="sec">${D.finds.map(s => fold(s.name, s.albums.length, `<ul class="tiles">${s.albums.map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.artist)}</b><small>${esc(x.album)}</small><small>${dot(x.genre)} ${esc(x.year)}</small></a></li>`).join('')}</ul><a class="more" href="#${s.id}">See them with notes</a>`)).join('')}
+   ${fold('On the most lists', D.ranked.length, `<ul class="tiles">${D.ranked.slice(0, 8).map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} On ${x.count} lists</small></a></li>`).join('')}</ul><a class="more" href="#ranked">See all ${D.ranked.length}</a>`)}
    ${D.labels.length ? fold('Labels to explore', D.labels.length, tiles(D.labels)) : ''}
    ${D.artists.length ? fold('Artists to explore', D.artists.length, tiles(D.artists)) : ''}
    ${D.revisits.map(s => fold(s.name, s.albums.length, `<ul class="tiles">${s.albums.map(x => `<li><a href="${esc(listenURL(x))}" target="_blank" rel="noopener"><b>${esc(x.album)}</b><small>${esc(x.artist)}</small><small>${dot(x.genre)} ${esc(x.year)}</small></a></li>`).join('')}</ul><a class="more" href="#${s.id}">See them with notes</a>`)).join('')}</section>
@@ -338,7 +343,7 @@ const PAGES = {
     <div class="wrap page"><h1>Search</h1><input id="q" type="search" placeholder="Artist, album, label or word" aria-label="Search the music tracker" autocomplete="off" value="${esc(query)}"><div id="hits">${hits()}</div></div>`,
   one: s => {
     const ss = D[s.kind + 's'], i = ss.indexOf(s), go = (o, a, l) => o ? `<a class="step" href="#${o.id}" aria-label="${l}: ${esc(o.head)}">${a}</a>` : '';
-    const up = s.kind === 'list' ? ['lists', 'All lists'] : s.kind === 'revisit' ? ['home', 'Music'] : ['labels', 'All labels'];
+    const up = s.kind === 'list' ? ['lists', 'All lists'] : s.kind === 'revisit' || s.kind === 'find' ? ['home', 'Music'] : ['labels', 'All labels'];
     return `<div class="stick"><div class="wrap"><a class="back" href="#${up[0]}">← ${up[1]}</a>${sizeBtn()}${go(ss[i - 1], '‹', 'Previous')}${go(ss[i + 1], '›', 'Next')}</div></div>
     <div class="wrap page"><h1>${esc(s.name)}</h1><p class="soft">${esc([s.sub, plural(s.albums.length, 'album')].filter(Boolean).join(' · '))}</p>
     ${s.url ? `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener">${s.kind === 'label' ? 'Visit the label' : 'Read the original'} ↗</a>` : ''}
@@ -420,8 +425,8 @@ function draw(stay) {
   let tab = id, name = '';
   if (!D) main.innerHTML = `<div class="wrap page"><h1>Music</h1><p>${esc(err || 'Loading the albums…')}</p></div>`;
   else {
-    const s = [...D.lists, ...D.labels, ...D.artists, ...D.revisits].find(x => x.id === id);
-    if (s) { tab = s.kind === 'list' ? 'lists' : s.kind === 'revisit' ? 'home' : 'labels'; name = s.name; }
+    const s = [...D.lists, ...D.labels, ...D.artists, ...D.finds, ...D.revisits].find(x => x.id === id);
+    if (s) { tab = s.kind === 'list' ? 'lists' : s.kind === 'revisit' || s.kind === 'find' ? 'home' : 'labels'; name = s.name; }
     else { if (id === 'artists') tab = 'labels'; if (!TABS.some(t => t[0] === tab)) tab = 'home'; name = tab === 'home' ? '' : TABS.find(t => t[0] === tab)[1]; }
     main.innerHTML = (err ? `<div class="wrap"><p class="soft" role="status">${esc(err)}</p></div>` : '') + (s ? PAGES.one(s) : PAGES[tab]());
   }
